@@ -38,8 +38,39 @@ python manage.py createsuperuser
 The admin site is available at <http://127.0.0.1:8000/admin/> after creating a
 superuser.
 
-## Configuration note
+## Deploy
 
-The checked-in Django settings are for local development. They enable debug
-mode and contain a development-only secret key; configure secure production
-settings before deploying this project.
+The app can run with PostgreSQL and serves its collected static files through
+WhiteNoise. Configure these environment variables in the hosting environment:
+
+- `DJANGO_DEBUG=0`
+- `DJANGO_SECRET_KEY` with a newly generated secret value
+- `DJANGO_ALLOWED_HOSTS` as a comma-separated list of hostnames
+- `DJANGO_CSRF_TRUSTED_ORIGINS` as a comma-separated list of full origins,
+  including `https://`
+- `DATABASE_URL` as a PostgreSQL connection URL
+
+Generate a secret key and store it in the hosting provider's secret manager:
+
+```bash
+python -c 'from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())'
+```
+
+After setting the environment variables, run the deployment setup commands
+from the repository root:
+
+```bash
+python -m pip install -r requirements.txt
+python manage.py check --deploy
+python manage.py migrate
+python manage.py collectstatic --noinput
+gunicorn jr_project.wsgi:application
+```
+
+The host must provide HTTPS for production. HTTPS redirects and secure cookies
+are enabled when `DJANGO_DEBUG=0`. If TLS terminates at a trusted reverse proxy,
+set `DJANGO_SECURE_PROXY_SSL_HEADER=1` only when it reliably sets
+`X-Forwarded-Proto: https`. `DJANGO_SECURE_SSL_REDIRECT` and
+`DJANGO_SECURE_HSTS_SECONDS` can override the defaults where the hosting setup
+requires it. SQLite remains the default for local development; production uses
+the PostgreSQL URL supplied in `DATABASE_URL`.

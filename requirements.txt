@@ -1,4 +1,7 @@
 asgiref==3.8.1
-Django==5.1.1
+Django==5.2.20
 django-bootstrap5==25.1
+gunicorn==27.0.1
+psycopg[binary]==3.3.9
 sqlparse==0.5.1
+whitenoise==6.12.0
